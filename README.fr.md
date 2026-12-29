@@ -41,33 +41,25 @@ L'algorithme stochastique de simulation de Gillespie décrit l'évolution tempor
 
 L'état du système est représenté par le vecteur
 
-\[
-\mathbf{n}(t) = (n_1(t), n_2(t), \ldots, n_S(t)),
-\]
+**Notation de l'état :** `n(t) = (n₁(t), n₂(t), ..., nₛ(t))`. Chaque composante indique le nombre de molécules d'une espèce.
 
-où chaque composante correspond au nombre entier de molécules d'une espèce chimique. Chaque réaction \(\mu\) possède une propension \(a_\mu(\mathbf{n})\), qui représente son taux instantané de réalisation dans l'état courant.
+où chaque composante correspond au nombre entier de molécules d'une espèce chimique. Chaque réaction `μ` possède une propension `a_μ(n)`, qui représente son taux instantané de réalisation dans l'état courant.
 
 La propension totale est :
 
-\[
-a_0(\mathbf{n}) = \sum_{\mu=1}^{M} a_\mu(\mathbf{n}).
-\]
+`a₀(n) = Σ aμ(n)` (somme des propensions de toutes les réactions).
 
 À chaque itération, la méthode directe effectue deux tirages aléatoires :
 
 1. **Temps d'attente :** tirage du délai avant le prochain événement selon une loi exponentielle :
 
-   \[
-   \tau = -\frac{\ln(U_1)}{a_0},
-   \]
+   `τ = -ln(U₁) / a₀`
 
-   où \(U_1\) suit une loi uniforme entre 0 et 1.
+   où `U_1` suit une loi uniforme entre 0 et 1.
 
-2. **Sélection de la réaction :** choix de la réaction \(\mu\) avec la probabilité :
+2. **Sélection de la réaction :** choix de la réaction `μ` avec la probabilité :
 
-   \[
-   P(\mu \mid \mathbf{n}) = \frac{a_\mu(\mathbf{n})}{a_0(\mathbf{n})}.
-   \]
+   `P(μ | n) = aμ(n) / a₀(n)`
 
 La réaction sélectionnée modifie les populations selon ses coefficients stœchiométriques. Le processus recommence jusqu'à atteindre le temps final demandé, jusqu'à ce qu'aucune réaction ne soit possible ou jusqu'à atteindre le nombre maximal d'événements.
 
@@ -75,23 +67,20 @@ Si la propension totale est nulle, aucune réaction ne peut se produire : la sim
 
 ## Convention de propension
 
-Pour une réaction \(\mu\), on note \(\nu_{i\mu}\) le nombre de molécules de l'espèce \(i\) nécessaires parmi les réactifs. Cette implémentation utilise la propension combinatoire :
+Pour une réaction `μ`, on note `ν_iμ` le nombre de molécules de l'espèce `i` nécessaires parmi les réactifs. Cette implémentation utilise la propension combinatoire :
 
-\[
-a_\mu(\mathbf{n}) =
-c_\mu \prod_i \binom{n_i}{\nu_{i\mu}},
-\]
+`a_mu(n) = c_mu × product_i choose(n_i, nu_i_mu)`
 
-où \(c_\mu\) est le paramètre de taux transmis à l'objet `Reaction`.
+où `c_μ` est le paramètre de taux transmis à l'objet `Reaction`.
 
 Exemples :
 
 | Réaction | Propension utilisée dans le projet |
 |---|---|
-| \(A \rightarrow B\) | \(c A\) |
-| \(A+B \rightarrow C\) | \(c A B\) |
-| \(2A \rightarrow B\) | \(c \binom{A}{2} = c A(A-1)/2\) |
-| \(A+2B \rightarrow C\) | \(c A\binom{B}{2}\) |
+| `A → B` | `c A` |
+| `A+B → C` | `c A B` |
+| `2A → B` | `c choose(A, 2) = c A(A-1)/2` |
+| `A+2B → C` | `c Achoose(B, 2)` |
 
 Cette convention est importante : certaines références définissent les constantes macroscopiques avec des facteurs supplémentaires liés aux factorielles ou au volume. Avant de comparer une simulation à un article, à un modèle d'équations différentielles ou à un autre logiciel, il faut vérifier que la définition de la constante stochastique est identique.
 
@@ -154,7 +143,7 @@ Dépendance de développement optionnelle :
 
 ## Démarrage rapide
 
-L'exemple suivant simule la réaction \(A+B\rightarrow C\) :
+L'exemple suivant simule la réaction `A+B→ C` :
 
 ```python
 from stochchem import Reaction, ReactionNetwork, simulate
@@ -200,18 +189,18 @@ python examples/lotka.py
 
 Les scripts enregistrent les figures dans le répertoire courant :
 
-- `A_B_to_C.png` : une trajectoire pour \(A+B\rightarrow C\).
+- `A_B_to_C.png` : une trajectoire pour `A+B→ C`.
 - `lotka.png` : une trajectoire pour l'exemple réduit de type Lotka.
 
 ### Exemple de Lotka : précision sur le modèle
 
 L'exemple suit trois espèces, `Y1`, `Y2` et `Z`, avec les réactions :
 
-- \(Y1\rightarrow 2Y1\), de paramètre de taux 10 ;
-- \(Y1+Y2\rightarrow 2Y2\), de paramètre de taux 0,01 ;
-- \(Y2\rightarrow Z\), de paramètre de taux 10.
+- `Y1→ 2Y1`, de paramètre de taux 10 ;
+- `Y1+Y2→ 2Y2`, de paramètre de taux 0,01 ;
+- `Y2→ Z`, de paramètre de taux 10.
 
-La première réaction représente \(X+Y1\rightarrow 2Y1\) en considérant \(X\) comme un réservoir de population constante et en intégrant son abondance fixe dans le premier paramètre de taux. Par conséquent, \(X\) n'est pas simulée et sa population ne varie pas. Pour simuler un système de Lotka entièrement dynamique, il faut ajouter \(X\) comme espèce explicite et définir toutes les réactions avec leur stœchiométrie et leurs constantes de propension appropriées.
+La première réaction représente `X+Y1→ 2Y1` en considérant `X` comme un réservoir de population constante et en intégrant son abondance fixe dans le premier paramètre de taux. Par conséquent, `X` n'est pas simulée et sa population ne varie pas. Pour simuler un système de Lotka entièrement dynamique, il faut ajouter `X` comme espèce explicite et définir toutes les réactions avec leur stœchiométrie et leurs constantes de propension appropriées.
 
 ## Lancer les tests
 
@@ -223,9 +212,9 @@ python -m pytest -v
 
 Les tests actuels vérifient :
 
-- la réalisation de la réaction \(A+B\rightarrow C\) dans une simulation suffisamment longue ;
-- une réaction unimoléculaire \(A\rightarrow B\) ;
-- la nécessité de disposer de deux molécules pour la dimérisation \(2A\rightarrow B\), ainsi que sa propension combinatoire.
+- la réalisation de la réaction `A+B→ C` dans une simulation suffisamment longue ;
+- une réaction unimoléculaire `A→ B` ;
+- la nécessité de disposer de deux molécules pour la dimérisation `2A→ B`, ainsi que sa propension combinatoire.
 
 Ces tests constituent des vérifications de non-régression utiles, mais ne représentent pas une validation complète de tous les réseaux réactionnels ou de tous les cas limites numériques.
 
@@ -239,12 +228,12 @@ La classe de données `Reaction` stocke :
 
 - `reactants` : les espèces et leurs coefficients stœchiométriques parmi les réactifs ;
 - `products` : les espèces et leurs coefficients parmi les produits ;
-- `rate` : le paramètre de taux non négatif \(c_\mu\) ;
+- `rate` : le paramètre de taux non négatif `c_μ` ;
 - `name` : un nom descriptif de la réaction.
 
 Sa méthode `propensity(state)` calcule la propension combinatoire. Si l'état ne contient pas assez de molécules réactives, la propension vaut zéro. Sa méthode `net_change()` calcule la variation de population de chaque espèce après la réaction.
 
-Par exemple, pour \(2A\rightarrow B\), les variations sont \(\Delta A=-2\) et \(\Delta B=+1\).
+Par exemple, pour `2A→ B`, les variations sont `Δ A=-2` et `Δ B=+1`.
 
 ### 2. `network.py` — construire le réseau réactionnel
 
