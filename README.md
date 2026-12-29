@@ -41,33 +41,25 @@ The Gillespie Stochastic Simulation Algorithm describes the time evolution of a 
 
 For a system with state vector
 
-\[
-\mathbf{n}(t) = (n_1(t), n_2(t), \ldots, n_S(t)),
-\]
+**State notation:** `n(t) = (n₁(t), n₂(t), ..., nₛ(t))`. Each component is the molecule count of one species.
 
-each component represents the integer population of one chemical species. Each reaction channel \(\mu\) has a propensity \(a_\mu(\mathbf{n})\), which is the instantaneous probability rate of that reaction occurring in the current state.
+each component represents the integer population of one chemical species. Each reaction channel `μ` has a propensity `a_μ(n)`, which is the instantaneous probability rate of that reaction occurring in the current state.
 
 The total propensity is
 
-\[
-a_0(\mathbf{n}) = \sum_{\mu=1}^{M} a_\mu(\mathbf{n}).
-\]
+`a₀(n) = Σ aμ(n)` (sum of the propensities of all reaction channels).
 
 At each iteration, the direct method performs two random draws:
 
 1. **Waiting time:** draw the time until the next event from an exponential distribution,
 
-   \[
-   \tau = -\frac{\ln(U_1)}{a_0},
-   \]
+   `τ = -ln(U₁) / a₀`
 
-   where \(U_1\) is uniformly distributed between 0 and 1.
+   where `U_1` is uniformly distributed between 0 and 1.
 
-2. **Reaction selection:** choose reaction channel \(\mu\) with probability
+2. **Reaction selection:** choose reaction channel `μ` with probability
 
-   \[
-   P(\mu \mid \mathbf{n}) = \frac{a_\mu(\mathbf{n})}{a_0(\mathbf{n})}.
-   \]
+   `P(μ | n) = aμ(n) / a₀(n)`
 
 The selected reaction updates the populations according to its stoichiometric changes. The process is repeated until the requested final time is reached, no reaction is enabled, or the maximum number of events is reached.
 
@@ -75,23 +67,20 @@ If the total propensity is zero, no reaction can occur and the simulation stops 
 
 ## Reaction propensity convention
 
-For reaction channel \(\mu\), let \(\nu_{i\mu}\) be the number of molecules of species \(i\) required as reactants. This implementation uses the combinatorial propensity
+For reaction channel `μ`, let `ν_iμ` be the number of molecules of species `i` required as reactants. This implementation uses the combinatorial propensity
 
-\[
-a_\mu(\mathbf{n}) =
-c_\mu \prod_i \binom{n_i}{\nu_{i\mu}},
-\]
+`a_mu(n) = c_mu × product_i choose(n_i, nu_i_mu)`
 
-where \(c_\mu\) is the rate parameter supplied to the `Reaction` object.
+where `c_μ` is the rate parameter supplied to the `Reaction` object.
 
 Examples:
 
 | Reaction | Propensity used by this project |
 |---|---|
-| \(A \rightarrow B\) | \(c A\) |
-| \(A+B \rightarrow C\) | \(c A B\) |
-| \(2A \rightarrow B\) | \(c \binom{A}{2} = c A(A-1)/2\) |
-| \(A+2B \rightarrow C\) | \(c A\binom{B}{2}\) |
+| `A → B` | `c A` |
+| `A+B → C` | `c A B` |
+| `2A → B` | `c choose(A, 2) = c A(A-1)/2` |
+| `A+2B → C` | `c Achoose(B, 2)` |
 
 This convention matters: some references define macroscopic rate constants with additional factorial or volume factors. Before comparing simulations with a paper, an ODE model, or another software package, verify that both use the same definition of the stochastic rate constant.
 
@@ -152,7 +141,7 @@ The optional development dependency is **pytest**, used for tests.
 
 ## Quick start
 
-The following example simulates the reaction \(A+B\rightarrow C\):
+The following example simulates the reaction `A+B→ C`:
 
 ```python
 from stochchem import Reaction, ReactionNetwork, simulate
@@ -198,18 +187,18 @@ python examples/lotka.py
 
 The scripts save figures in the current working directory:
 
-- `A_B_to_C.png`: one trajectory for \(A+B\rightarrow C\).
+- `A_B_to_C.png`: one trajectory for `A+B→ C`.
 - `lotka.png`: one trajectory for the reduced Lotka-style example.
 
 ### Lotka example: important modelling note
 
 The example uses three tracked species, `Y1`, `Y2`, and `Z`, and the reactions:
 
-- \(Y1\rightarrow 2Y1\), with rate parameter 10;
-- \(Y1+Y2\rightarrow 2Y2\), with rate parameter 0.01;
-- \(Y2\rightarrow Z\), with rate parameter 10.
+- `Y1→ 2Y1`, with rate parameter 10;
+- `Y1+Y2→ 2Y2`, with rate parameter 0.01;
+- `Y2→ Z`, with rate parameter 10.
 
-The first reaction represents \(X+Y1\rightarrow 2Y1\) after treating \(X\) as a fixed reservoir and absorbing its constant abundance into the first rate parameter. Consequently, \(X\) is not simulated and does not change. To model the fully dynamic Lotka system, include \(X\) as an explicit species and implement all reaction channels with their intended stoichiometry and propensity constants.
+The first reaction represents `X+Y1→ 2Y1` after treating `X` as a fixed reservoir and absorbing its constant abundance into the first rate parameter. Consequently, `X` is not simulated and does not change. To model the fully dynamic Lotka system, include `X` as an explicit species and implement all reaction channels with their intended stoichiometry and propensity constants.
 
 ## Running tests
 
@@ -221,9 +210,9 @@ python -m pytest -v
 
 The current tests cover:
 
-- completion of the \(A+B\rightarrow C\) reaction in a sufficiently long simulation;
-- a unimolecular \(A\rightarrow B\) reaction;
-- the requirement for two molecules in the dimerisation reaction \(2A\rightarrow B\), including its combinatorial propensity.
+- completion of the `A+B→ C` reaction in a sufficiently long simulation;
+- a unimolecular `A→ B` reaction;
+- the requirement for two molecules in the dimerisation reaction `2A→ B`, including its combinatorial propensity.
 
 These tests are useful regression checks, but they do not constitute a complete validation of every possible reaction network or numerical edge case.
 
@@ -237,12 +226,12 @@ The `Reaction` dataclass stores:
 
 - `reactants`: species and their required stoichiometric coefficients;
 - `products`: species and their product coefficients;
-- `rate`: the non-negative rate parameter \(c_\mu\);
+- `rate`: the non-negative rate parameter `c_μ`;
 - `name`: a descriptive reaction name.
 
 Its `propensity(state)` method evaluates the combinatorial propensity. If the state does not contain enough reactant molecules, the propensity is zero. Its `net_change()` method calculates the population change for each species after the reaction.
 
-For example, for \(2A\rightarrow B\), the net changes are \(\Delta A=-2\) and \(\Delta B=+1\).
+For example, for `2A→ B`, the net changes are `Δ A=-2` and `Δ B=+1`.
 
 ### 2. `network.py` — assembling the reaction network
 
